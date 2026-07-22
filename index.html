@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dolomites Chris 🏔️</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+  .app { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .header { text-align: center; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+  .header p { font-size: 14px; color: #777; margin-top: 4px; }
+  .sync-status { text-align: center; font-size: 11px; color: #999; margin-top: 6px; transition: color 0.2s; }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .stat { background: white; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 12px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 600; color: #1D6FA8; }
+  .stat-label { font-size: 11px; color: #888; margin-top: 2px; }
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-label { font-size: 12px; color: #888; margin-bottom: 5px; }
+  .progress-bar { height: 6px; background: #e5e5e5; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #1D6FA8; border-radius: 3px; transition: width 0.3s; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 7px 14px; border-radius: 20px; font-size: 13px; border: 0.5px solid #d0d0d0; background: white; color: #555; cursor: pointer; transition: all 0.15s; user-select: none; }
+  .tab.active { background: #E8F2FB; border-color: #8BBDE0; color: #0D4A78; font-weight: 500; }
+  .tab:hover:not(.active) { background: #f8f8f8; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card { background: white; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .card h3 { font-size: 15px; font-weight: 500; color: #1a1a1a; margin-bottom: 10px; }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid #f0f0f0; cursor: pointer; }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input[type=checkbox] { margin-top: 2px; width: 16px; height: 16px; accent-color: #1D6FA8; flex-shrink: 0; cursor: pointer; }
+  .check-label { font-size: 14px; color: #1a1a1a; cursor: pointer; line-height: 1.4; }
+  .check-label span { display: block; font-size: 12px; color: #888; margin-top: 1px; }
+  .check-item.done .check-label { text-decoration: line-through; color: #aaa; }
+  .tip-card { border-left: 3px solid #1D6FA8; border-radius: 0 8px 8px 0; padding: 10px 14px; margin-bottom: 10px; background: #f0f6fc; }
+  .tip-card p { font-size: 13px; color: #333; line-height: 1.5; }
+  .tip-label { font-size: 11px; font-weight: 600; color: #1D6FA8; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .alert-box { background: #fff8ed; border: 0.5px solid #f5c67a; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #7a5200; line-height: 1.5; }
+  .phrase-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter-btn { padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 0.5px solid #d0d0d0; background: white; color: #555; cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active { background: #E1F5EE; border-color: #5DCAA5; color: #085041; font-weight: 500; }
+  .phrase-card { background: white; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .phrase-italian { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+  .phrase-pronunciation { font-size: 12px; color: #888; font-style: italic; }
+  .phrase-english { font-size: 13px; color: #1D6FA8; margin-top: 2px; }
+  .phrase-tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; background: #E1F5EE; color: #0F6E56; margin-top: 4px; align-self: flex-start; }
+  .phrase-card.hidden { display: none; }
+  .food-card { background: white; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 12px; }
+  .food-emoji { font-size: 24px; flex-shrink: 0; }
+  .food-name { font-size: 15px; font-weight: 500; color: #1a1a1a; display: flex; align-items: center; gap: 8px; }
+  .food-note { font-size: 12px; color: #888; margin-top: 3px; }
+  .food-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; }
+  .badge-try { background: #E8F2FB; color: #0D4A78; }
+  .badge-safe { background: #E1F5EE; color: #0F6E56; }
+  .simple-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid #f0f0f0; align-items: flex-start; }
+  .simple-item:last-child { border-bottom: none; }
+  .simple-emoji { font-size: 18px; flex-shrink: 0; width: 24px; text-align: center; }
+  .simple-text { font-size: 14px; color: #1a1a1a; line-height: 1.4; }
+  .simple-text small { display: block; font-size: 12px; color: #888; margin-top: 1px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1a1a; color: #f0f0f0; }
+    .card, .stat, .phrase-card, .food-card { background: #252525; border-color: #333; }
+    .check-label, .food-name, .phrase-italian, .simple-text { color: #f0f0f0; }
+    .tip-card { background: #1a2535; }
+    .tip-card p { color: #ddd; }
+    .tab { background: #252525; border-color: #444; color: #bbb; }
+    .tab.active { background: #1a2e45; border-color: #2a6fa8; color: #8BBDE0; }
+    .filter-btn { background: #252525; border-color: #444; color: #bbb; }
+    .filter-btn.active { background: #1a2e28; border-color: #3DAA85; color: #7EDCC0; }
+    .progress-bar { background: #333; }
+    .header h1 { color: #f0f0f0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🏔️ Dolomites Chris</h1>
+    <p>Backroads Italy · Summer · Age 13</p>
+    <div class="sync-status" id="sync-status">☁️ connecting...</div>
+  </div>
+
+  <div id="countdown-box" style="background:#E8F2FB;border:0.5px solid #8BBDE0;border-radius:12px;padding:14px 18px;margin-bottom:1rem;text-align:center;">
+    <div style="font-size:11px;font-weight:600;color:#1D6FA8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">✈️ Leaving for Italy in</div>
+    <div style="font-size:36px;font-weight:700;color:#0D4A78;" id="countdown-num">—</div>
+    <div style="font-size:13px;color:#1D6FA8;" id="countdown-label">days</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="stat-num" id="stat-done">0</div><div class="stat-label">packed</div></div>
+    <div class="stat"><div class="stat-num" id="stat-left">0</div><div class="stat-label">to go</div></div>
+    <div class="stat"><div class="stat-num" id="stat-pct">0%</div><div class="stat-label">ready!</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label" id="prog-label">🧳 Suitcase packed</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label" id="plane-label">✈️ Plane bag ready</div>
+    <div class="progress-bar"><div class="progress-fill" id="plane-fill" style="width:0%;background:#1D9E75"></div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('packing',this)">🎒 Packing</div>
+    <div class="tab" onclick="showTab('docs',this)">📄 Docs</div>
+    <div class="tab" onclick="showTab('health',this)">💊 Health</div>
+    <div class="tab" onclick="showTab('italian',this)">🇮🇹 Italian</div>
+    <div class="tab" onclick="showTab('food',this)">🍽️ Food</div>
+    <div class="tab" onclick="showTab('money',this)">💰 Money</div>
+    <div class="tab" onclick="showTab('plane',this)">✈️ Plane</div>
+    <div class="tab" onclick="showTab('weather',this)">🌤️ Weather</div>
+  </div>
+
+  <!-- PACKING -->
+  <div id="packing" class="section active">
+    <div class="tip-card">
+      <div class="tip-label">🧳 Your packing list — 10 days</div>
+      <p>Venice (2 days) → Dolomites with Backroads (6 days) → Milan (2 days). Rolling suitcase + daypack. Wear sweats on the plane!</p>
+    </div>
+    <div class="card"><h3>👕 Clothes</h3><div id="list-clothes"></div></div>
+    <div class="card"><h3>👟 Shoes</h3><div id="list-shoes"></div></div>
+    <div class="card"><h3>🧴 Toiletries</h3><div id="list-toiletries"></div></div>
+    <div class="card"><h3>📱 Electronics</h3><div id="list-electronics"></div></div>
+    <div class="card"><h3>✨ Extras</h3><div id="list-extras"></div></div>
+  </div>
+
+  <!-- DOCS -->
+  <div id="docs" class="section">
+    <div class="alert-box">⚠️ Check your passport expiry date NOW — you need 6+ months validity past your return date. Renewal takes weeks!</div>
+    <div class="card">
+      <h3>📄 Documents</h3>
+      <div id="list-docs"></div>
+    </div>
+  </div>
+
+  <!-- HEALTH -->
+  <div id="health" class="section">
+    <div class="tip-card" style="border-left-color:#D85A30;background:#fff8f5;">
+      <div class="tip-label" style="color:#D85A30;">⛰️ Altitude heads-up</div>
+      <p>The Dolomites go up to 2,000–3,000m. Drink lots of water and don't go too hard the first day. You might get a slight headache — totally normal.</p>
+    </div>
+    <div class="card">
+      <h3>💊 Health stuff to pack</h3>
+      <div id="list-health"></div>
+    </div>
+  </div>
+
+  <!-- ITALIAN -->
+  <div id="italian" class="section">
+    <div class="tip-card">
+      <div class="tip-label">🗣️ Pro tip</div>
+      <p>Even just trying a few words in Italian goes a long way. Locals really appreciate the effort — don't be shy about it.</p>
+    </div>
+    <div class="phrase-filter">
+      <button class="filter-btn active" onclick="filterPhrases('all',this)">All</button>
+      <button class="filter-btn" onclick="filterPhrases('basics',this)">Basics</button>
+      <button class="filter-btn" onclick="filterPhrases('food',this)">Food</button>
+      <button class="filter-btn" onclick="filterPhrases('hiking',this)">Hiking</button>
+      <button class="filter-btn" onclick="filterPhrases('shopping',this)">Shopping</button>
+      <button class="filter-btn" onclick="filterPhrases('emergency',this)">Emergency</button>
+    </div>
+    <div id="list-phrases"></div>
+  </div>
+
+  <!-- FOOD -->
+  <div id="food" class="section">
+    <div class="tip-card">
+      <div class="tip-label">🍽️ Adventurous-ish eater</div>
+      <p>The Dolomites have incredible food — mix of Italian and Austrian. Here are things worth trying, from pretty safe to a bit more adventurous.</p>
+    </div>
+    <div id="list-food"></div>
+  </div>
+
+  <!-- MONEY -->
+  <div id="money" class="section">
+    <div class="tip-card" style="border-left-color:#854F0B;background:#fffbf3;">
+      <div class="tip-label" style="color:#854F0B;">💶 Italy uses Euros (€)</div>
+      <p>€1 is roughly $1.10 USD. Most places take card but carry a little cash for gelato, market stalls and tips.</p>
+    </div>
+    <div class="card">
+      <h3>💰 Money basics</h3>
+      <div id="list-money"></div>
+    </div>
+  </div>
+
+  <!-- DAYPACK -->
+  <div id="daypack" class="section">
+    <div class="tip-card">
+      <div class="tip-label">🌄 Every morning before a hike</div>
+      <p>Run through this before you leave the lodge. 2 minutes and you won't be halfway up a mountain wishing you had sunscreen.</p>
+    </div>
+    <div class="card">
+      <h3>✅ Morning checklist</h3>
+      <div id="list-daypack"></div>
+    </div>
+    <div style="margin-top:10px;text-align:center;">
+      <button onclick="resetDaypack()" style="padding:8px 18px;border-radius:20px;border:0.5px solid #d0d0d0;background:white;font-size:13px;color:#888;cursor:pointer;">↩ Reset for tomorrow</button>
+    </div>
+  </div>
+
+  <!-- PLANE -->
+  <div id="plane" class="section">
+    <div class="tip-card">
+      <div class="tip-label">✈️ Boston → Frankfurt (7hrs) → Venice (2hrs)</div>
+      <p>About 11 hours of travel total. This is what goes in your daypack for the flight. Change into shorts at Venice airport!</p>
+    </div>
+    <div class="card">
+      <h3>🎒 Plane daypack</h3>
+      <div id="list-plane"></div>
+    </div>
+  </div>
+
+  <!-- WEATHER -->
+  <div id="weather" class="section">
+    <div class="tip-card" style="border-left-color:#1D9E75;background:#f2fbf7;">
+      <div class="tip-label" style="color:#0F6E56;">🌤️ Late July weather — what to expect</div>
+      <p>Each city feels totally different. Venice is hot and humid, the Dolomites are warm during the day but cold at night, Milan is the hottest.</p>
+    </div>
+    <div class="card">
+      <h3>🇮🇹 Venice — July</h3>
+      <div style="font-size:13px;color:#555;line-height:1.9;">
+        <div>🌡️ <b>Temperature:</b> Around 80°F (27°C) during the day</div>
+        <div>💧 <b>Humidity:</b> Very humid — feels hotter than it is</div>
+        <div>🌧️ <b>Rain:</b> Occasional afternoon thunderstorms</div>
+        <div>👕 <b>Pack for:</b> Light clothes, boat shoes, sunscreen</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏔️ Dolomites — July</h3>
+      <div style="font-size:13px;color:#555;line-height:1.9;">
+        <div>🌡️ <b>Daytime:</b> Around 70°F (21°C) on trails</div>
+        <div>🌙 <b>Nights & mornings:</b> Can drop to 45–50°F — bring layers!</div>
+        <div>⛈️ <b>Afternoon storms:</b> Very common — always have your rain jacket</div>
+        <div>☀️ <b>UV:</b> Strong at altitude — reapply sunscreen constantly</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏙️ Milan — July</h3>
+      <div style="font-size:13px;color:#555;line-height:1.9;">
+        <div>🌡️ <b>Temperature:</b> Around 88°F (31°C) — the hottest stop!</div>
+        <div>💧 <b>Humidity:</b> Hot and sticky</div>
+        <div>🌧️ <b>Rain:</b> Unlikely but possible thunderstorms</div>
+        <div>👕 <b>Pack for:</b> Your lightest clothes, stay in the shade midday</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CLOTHES = [
+  { id:'cc1', text:'4 t-shirts', note:'' },
+  { id:'cc2', text:'1 sweatshirt', note:'For cold Dolomites mornings and evenings' },
+  { id:'cc3', text:'1 rain jacket', note:'Mountain weather changes fast' },
+  { id:'cc3b', text:'1 rain pants', note:'For really heavy downpours on the trail' },
+  { id:'cc4', text:'1 nice set of clothes', note:'For the fancy restaurant nights in Venice and Milan' },
+  { id:'cc5', text:'3 pairs athletic shorts', note:'For hiking in the Dolomites' },
+  { id:'cc6', text:'1 pair pajamas', note:'Don\'t forget these — seriously' },
+  { id:'cc7', text:'10 pairs underwear', note:'' },
+  { id:'cc8', text:'6 hiking socks + 4 regular socks', note:'Hiking socks help prevent blisters on trails' },
+  { id:'cc9', text:'Sweatpants', note:'Wear these on the plane — saves space in your suitcase' },
+];
+
+const SHOES = [
+  { id:'cs1', text:'Hiking boots', note:'Break these in before July 25!' },
+  { id:'cs2', text:'Boat shoes', note:'For Venice, Milan and casual days' },
+  { id:'cs3', text:'Sneakers', note:'Good backup option' },
+];
+
+const TOILETRIES = [
+  { id:'ct1', text:'Toothbrush & toothpaste', note:'' },
+  { id:'ct2', text:'Floss', note:'Easy to forget' },
+  { id:'ct3', text:'Deodorant', note:'' },
+  { id:'ct4', text:'Chapstick', note:'Altitude dries your lips out fast' },
+  { id:'ct5', text:'Sunscreen SPF 50+', note:'UV is stronger at altitude' },
+  { id:'ct6', text:'Hair spray', note:'' },
+  { id:'ct7', text:'Cologne', note:'For dinner nights' },
+];
+
+const ELECTRONICS = [
+  { id:'ce1', text:'Phone + charger', note:'' },
+  { id:'ce2', text:'AirPods + case', note:'' },
+  { id:'ce3', text:'Power brick', note:'Keeps your phone charged on long hike days' },
+  { id:'ce4', text:'Universal power adapter', note:'Italy uses different plugs — this is essential!' },
+];
+
+const EXTRAS = [
+  { id:'cx1', text:'Sunglasses', note:'UV protection is important at altitude' },
+  { id:'cx2', text:'Baseball cap', note:'' },
+  { id:'cx3', text:'A book', note:'For the flight and downtime at the lodge' },
+  { id:'cx4', text:'Fancy watch', note:'For dinner nights in Venice and Milan' },
+  { id:'cx5', text:'Euros for souvenirs', note:'Cash for market stalls, gelato, keepsakes' },
+  { id:'cx6', text:'Bathing suit', note:'Some Backroads lodges have pools' },
+];
+
+const DOCS = [
+  { id:'cd1', text:'Passport — valid 6+ months after return', note:'Check the expiry date right now!' },
+];
+
+const HEALTH = [
+  { id:'ch2', text:'Motion sickness tablets', note:'Mountain roads are super winding' },
+  { id:'ch3', text:'Blister pads (Compeed)', note:'Even broken-in boots can cause blisters' },
+  { id:'ch7', text:'Band-aids & antiseptic wipes', note:'Small scrapes happen on rocky trails' },
+];
+
+const PHRASES = [
+  { italian:'Ciao', pronunciation:'chow', english:'Hi / Bye (casual)', tag:'basics' },
+  { italian:'Buongiorno', pronunciation:'bwon-JOR-no', english:'Good morning / Good day', tag:'basics' },
+  { italian:'Buonasera', pronunciation:'bwona-SAY-ra', english:'Good evening', tag:'basics' },
+  { italian:'Grazie', pronunciation:'GRAT-see-ay', english:'Thank you', tag:'basics' },
+  { italian:'Prego', pronunciation:'PRAY-go', english:'You\'re welcome / Go ahead', tag:'basics' },
+  { italian:'Per favore', pronunciation:'pair fa-VOR-ay', english:'Please', tag:'basics' },
+  { italian:'Scusi', pronunciation:'SKOO-zee', english:'Excuse me / Sorry', tag:'basics' },
+  { italian:'Sì / No', pronunciation:'see / no', english:'Yes / No', tag:'basics' },
+  { italian:'Non capisco', pronunciation:'non ca-PEES-co', english:'I don\'t understand', tag:'basics' },
+  { italian:'Parli inglese?', pronunciation:'PAR-lee in-GLAY-zay', english:'Do you speak English?', tag:'basics' },
+  { italian:'Un gelato, per favore', pronunciation:'oon je-LAH-to pair fa-VOR-ay', english:'One gelato please', tag:'food' },
+  { italian:'Il conto, per favore', pronunciation:'eel CON-to pair fa-VOR-ay', english:'The bill, please', tag:'food' },
+  { italian:'Dov\'è un ristorante?', pronunciation:'doh-VAY oon rees-tor-AN-tay', english:'Where is a restaurant?', tag:'food' },
+  { italian:'Sono allergico a...', pronunciation:'SO-no al-AIR-ji-co ah', english:'I\'m allergic to...', tag:'food' },
+  { italian:'È buonissimo!', pronunciation:'ay bwon-EES-see-mo', english:'It\'s absolutely delicious!', tag:'food' },
+  { italian:'Acqua naturale / frizzante', pronunciation:'AH-kwa na-too-RAH-lay / free-ZAN-tay', english:'Still / sparkling water', tag:'food' },
+  { italian:'Vorrei...', pronunciation:'vor-RAY', english:'I would like...', tag:'food' },
+  { italian:'Dov\'è il sentiero?', pronunciation:'doh-VAY eel sen-TYEH-ro', english:'Where is the trail?', tag:'hiking' },
+  { italian:'Quanto è lontano?', pronunciation:'KWAN-to ay lon-TAH-no', english:'How far is it?', tag:'hiking' },
+  { italian:'È pericoloso?', pronunciation:'ay peh-ree-co-LO-so', english:'Is it dangerous?', tag:'hiking' },
+  { italian:'Che vista incredibile!', pronunciation:'kay VEE-sta in-cray-DEE-bee-lay', english:'What an incredible view!', tag:'hiking' },
+  { italian:'Rifugio', pronunciation:'ree-FOO-jo', english:'Mountain hut / shelter', tag:'hiking' },
+  { italian:'Quanto costa?', pronunciation:'KWAN-to COS-ta', english:'How much does it cost?', tag:'shopping' },
+  { italian:'Posso pagare con carta?', pronunciation:'POS-so pa-GAH-ray con CAR-ta', english:'Can I pay by card?', tag:'shopping' },
+  { italian:'Troppo caro', pronunciation:'TROP-po CAH-ro', english:'Too expensive', tag:'shopping' },
+  { italian:'Posso vedere?', pronunciation:'POS-so vay-DAY-ray', english:'Can I see it?', tag:'shopping' },
+  { italian:'Aiuto!', pronunciation:'ah-YOO-to', english:'Help!', tag:'emergency' },
+  { italian:'Ho bisogno di un medico', pronunciation:'oh bee-ZON-yo dee oon MAY-dee-co', english:'I need a doctor', tag:'emergency' },
+  { italian:'Chiama la polizia!', pronunciation:'kee-AH-ma la po-LEET-see-ah', english:'Call the police!', tag:'emergency' },
+  { italian:'Mi sono perso/a', pronunciation:'mee SO-no PER-so', english:'I\'m lost', tag:'emergency' },
+];
+
+const FOOD = [
+  { name:'Pizza Margherita', emoji:'🍕', note:'Tomato and mozzarella — the classic, always reliable', adventurous:false },
+  { name:'Pasta carbonara', emoji:'🍝', note:'Eggs, cheese, bacon — rich and delicious', adventurous:false },
+  { name:'Canederli dumplings', emoji:'🥟', note:'Big bread dumplings in broth — local Dolomites specialty, very filling', adventurous:false },
+  { name:'Prosciutto e melone', emoji:'🍈', note:'Cured ham with melon — weird combo but actually really good', adventurous:true },
+  { name:'Apfelstrudel (apple strudel)', emoji:'🥐', note:'Warm pastry with apple — Austrian influence in the mountains', adventurous:false },
+  { name:'Speck', emoji:'🥓', note:'Smoked mountain ham — stronger than regular ham, worth trying', adventurous:true },
+  { name:'Tiramisu', emoji:'🍮', note:'Coffee-soaked layers of mascarpone and biscuit — Italy\'s most famous dessert', adventurous:false },
+  { name:'Risotto ai funghi', emoji:'🍄', note:'Creamy rice with wild mushrooms — mushrooms are huge in the Dolomites', adventurous:true },
+  { name:'Gelato — pistachio', emoji:'🍦', note:'The most Italian flavor — try it even if you\'re skeptical', adventurous:true },
+  { name:'Polenta con formaggio', emoji:'🌽', note:'Thick cornmeal with melted cheese — mountain comfort food', adventurous:true },
+  { name:'Bresaola', emoji:'🥩', note:'Air-dried beef, served thin and cold — different from anything at home', adventurous:true },
+  { name:'Focaccia', emoji:'🍞', note:'Flat olive oil bread — grab a piece whenever you see it', adventurous:false },
+  { name:'Osso buco', emoji:'🍖', note:'Braised veal shank — rich, slow cooked, falls off the bone', adventurous:true },
+  { name:'Gorgonzola cheese', emoji:'🧀', note:'Strong blue cheese from northern Italy — intense but incredible on bread', adventurous:true },
+  { name:'Fritto misto', emoji:'🦑', note:'Mixed fried seafood — squid, shrimp, fish, all crispy', adventurous:true },
+  { name:'Panna cotta', emoji:'🍮', note:'Wobbly cream dessert with berry sauce — looks weird, tastes amazing', adventurous:true },
+  { name:'Tagliere (charcuterie board)', emoji:'🪵', note:'Board of local meats and cheeses — great way to try a bunch of stuff at once', adventurous:true },
+  { name:'Guanciale pasta', emoji:'🍝', note:'Pasta with cured pig cheek — sounds weird, tastes incredible', adventurous:true },
+];
+
+const MONEY = [
+  { text:'The currency is Euros (€)', note:'€1 ≈ $1.10 USD — pretty close to dollars', emoji:'💶' },
+  { text:'Most places take card', note:'Restaurants, hotels, shops all take Visa/Mastercard', emoji:'💳' },
+  { text:'Carry a little cash', note:'Market stalls, gelato carts, mountain huts — cash only sometimes', emoji:'💵' },
+  { text:'ATMs are called "Bancomat"', note:'In every town — grandparents can withdraw Euros there', emoji:'🏧' },
+  { text:'Tipping is not required in Italy', note:'Unlike the US — rounding up is a nice gesture but optional', emoji:'🤝' },
+  { text:'Water at restaurants costs money', note:'Ask for "acqua del rubinetto" for free tap water', emoji:'💧' },
+];
+
+const DAYPACK = [
+  { id:'dp1', text:'Water bottle — full', note:'At least 1L, filled before you leave' },
+  { id:'dp2', text:'Sunscreen', note:'Put some on now AND pack it for reapplying' },
+  { id:'dp3', text:'Sunglasses', note:'Easy to forget when it looks cloudy' },
+  { id:'dp4', text:'Rain jacket', note:'Weighs nothing, saves the day when storms hit' },
+  { id:'dp5', text:'Snacks', note:'At least 2 — granola bar, nuts, chocolate' },
+  { id:'dp6', text:'Blister pads', note:'Throw a couple in the front pocket just in case' },
+  { id:'dp7', text:'Warm layer', note:'Gets cold at the top even when it\'s warm at the bottom' },
+  { id:'dp8', text:'Baseball cap', note:'UV at altitude is strong' },
+  { id:'dp9', text:'Band-aids', note:'For scrapes and blisters on the trail' },
+  { id:'dp10', text:'Cash (a few euros)', note:'Mountain huts sometimes cash only — hot chocolate is worth it' },
+];
+
+const PLANE = [
+  { id:'pl1', text:'Phone + AirPods', note:'Download music and podcasts before you board' },
+  { id:'pl2', text:'Phone charger + adapter', note:'For charging on the plane' },
+  { id:'pl3', text:'A pair of shorts', note:'Change into these at Venice airport — no sweats in Venice!' },
+  { id:'pl4', text:'Gum', note:'Helps with ear pressure on takeoff and landing' },
+  { id:'pl5', text:'Fidget', note:'11 hours is a long time' },
+  { id:'pl6', text:'A book or two', note:'For when you\'re off your phone' },
+  { id:'pl7', text:'Snacks', note:'Pack enough for both flights — airport food is expensive' },
+  { id:'pl8', text:'Chapstick', note:'Plane air is incredibly dry' },
+];
+
+(function() {
+  const target = new Date('2026-07-25T00:00:00');
+  const now = new Date();
+  const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  const numEl = document.getElementById('countdown-num');
+  const lblEl = document.getElementById('countdown-label');
+  if (!numEl) return;
+  if (diff > 0) { numEl.textContent = diff; lblEl.textContent = diff === 1 ? 'day to go!' : 'days to go!'; }
+  else if (diff === 0) { numEl.textContent = '🎉'; lblEl.textContent = 'Today\'s the day!!!'; }
+  else { numEl.textContent = '🏔️'; lblEl.textContent = 'You\'re in Italy right now!!'; }
+})();
+
+let checked = {};
+try { const s = localStorage.getItem('dol2026chris'); if(s) checked = JSON.parse(s); } catch(e) {}
+
+// ---- Firestore sync plumbing ----
+function save() {
+  try { localStorage.setItem('dol2026chris', JSON.stringify(checked)); } catch(e) {}
+  updateStats();
+  if (window.pushChecked) {
+    window.pushChecked(checked);
+  }
+}
+
+window.receiveRemoteChecked = function(remoteChecked) {
+  checked = remoteChecked || {};
+  try { localStorage.setItem('dol2026chris', JSON.stringify(checked)); } catch(e) {}
+  renderAllChecklists();
+  updateStats();
+};
+
+window.getCurrentChecked = function() { return checked; };
+
+window.setSyncStatus = function(text) {
+  const el = document.getElementById('sync-status');
+  if (el) el.textContent = text;
+};
+
+function renderAllChecklists() {
+  renderList('list-clothes', CLOTHES);
+  renderList('list-shoes', SHOES);
+  renderList('list-toiletries', TOILETRIES);
+  renderList('list-electronics', ELECTRONICS);
+  renderList('list-extras', EXTRAS);
+  renderList('list-docs', DOCS);
+  renderList('list-health', HEALTH);
+  renderList('list-daypack', DAYPACK);
+  renderList('list-plane', PLANE);
+}
+// ---- end Firestore sync plumbing ----
+
+function renderList(id, items) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = items.map(item => `
+    <div class="check-item ${checked[item.id]?'done':''}" id="row-${item.id}" onclick="toggle('${item.id}')">
+      <input type="checkbox" id="cb-${item.id}" ${checked[item.id]?'checked':''} onclick="event.stopPropagation();toggle('${item.id}')">
+      <div class="check-label">${item.text}<span>${item.note}</span></div>
+    </div>`).join('');
+}
+
+function toggle(id) {
+  checked[id] = !checked[id];
+  const row = document.getElementById('row-'+id);
+  const cb = document.getElementById('cb-'+id);
+  if(row) row.classList.toggle('done', checked[id]);
+  if(cb) cb.checked = checked[id];
+  save();
+}
+
+function updateStats() {
+  const packingLists = [CLOTHES, SHOES, TOILETRIES, ELECTRONICS, EXTRAS, DOCS, HEALTH];
+  const packingAll = packingLists.flat();
+  const packingDone = packingAll.filter(i=>checked[i.id]).length;
+  const packingTotal = packingAll.length;
+  const packingPct = packingTotal ? Math.round(packingDone/packingTotal*100) : 0;
+
+  const planeDone = PLANE.filter(i=>checked[i.id]).length;
+  const planeTotal = PLANE.length;
+  const planePct = planeTotal ? Math.round(planeDone/planeTotal*100) : 0;
+
+  document.getElementById('stat-done').textContent = packingDone;
+  document.getElementById('stat-left').textContent = packingTotal - packingDone;
+  document.getElementById('stat-pct').textContent = packingPct + '%';
+  document.getElementById('prog-fill').style.width = packingPct + '%';
+  document.getElementById('prog-label').textContent = packingPct===100 ? '🧳 Suitcase fully packed!' : `🧳 Suitcase packed — ${packingPct}%`;
+  document.getElementById('plane-fill').style.width = planePct + '%';
+  document.getElementById('plane-label').textContent = planePct===100 ? '✈️ Plane bag all set!' : `✈️ Plane bag ready — ${planePct}%`;
+}
+
+function renderPhrases() {
+  const el = document.getElementById('list-phrases');
+  if (!el) return;
+  el.innerHTML = PHRASES.map(p => `
+    <div class="phrase-card" data-tag="${p.tag}">
+      <div class="phrase-italian">${p.italian}</div>
+      <div class="phrase-pronunciation">${p.pronunciation}</div>
+      <div class="phrase-english">${p.english}</div>
+      <span class="phrase-tag">${p.tag}</span>
+    </div>`).join('');
+}
+
+function filterPhrases(tag, el) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.phrase-card').forEach(card => {
+    card.classList.toggle('hidden', tag !== 'all' && card.dataset.tag !== tag);
+  });
+}
+
+function renderFood() {
+  const el = document.getElementById('list-food');
+  if (!el) return;
+  el.innerHTML = FOOD.map(f => `
+    <div class="food-card">
+      <div class="food-emoji">${f.emoji}</div>
+      <div>
+        <div class="food-name">${f.name} <span class="food-badge ${f.adventurous?'badge-try':'badge-safe'}">${f.adventurous?'worth trying':'safe bet'}</span></div>
+        <div class="food-note">${f.note}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderSimpleList(id, items) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = items.map(item => `
+    <div class="simple-item">
+      <div class="simple-emoji">${item.emoji||'•'}</div>
+      <div class="simple-text">${item.text}<small>${item.note||''}</small></div>
+    </div>`).join('');
+}
+
+function resetDaypack() {
+  DAYPACK.forEach(item => {
+    checked[item.id] = false;
+    const row = document.getElementById('row-'+item.id);
+    const cb = document.getElementById('cb-'+item.id);
+    if(row) row.classList.remove('done');
+    if(cb) cb.checked = false;
+  });
+  save();
+}
+
+function showTab(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  el.classList.add('active');
+}
+
+renderList('list-clothes', CLOTHES);
+renderList('list-shoes', SHOES);
+renderList('list-toiletries', TOILETRIES);
+renderList('list-electronics', ELECTRONICS);
+renderList('list-extras', EXTRAS);
+renderList('list-docs', DOCS);
+renderList('list-health', HEALTH);
+renderList('list-daypack', DAYPACK);
+renderList('list-plane', PLANE);
+renderPhrases();
+renderFood();
+renderSimpleList('list-money', MONEY);
+updateStats();
+</script>
+
+<!-- Firebase sync: keeps the checklist state in one Firestore document
+     and pushes updates to every device that has the app open. -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, getDoc, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDccr0vBCOnLmI6W2AXqAmniAyvDn-4iwA",
+    authDomain: "chris-italy.firebaseapp.com",
+    projectId: "chris-italy",
+    storageBucket: "chris-italy.firebasestorage.app",
+    messagingSenderId: "187250672446",
+    appId: "1:187250672446:web:210aaff2c9314872cca26f"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const docRef = doc(db, "checklists", "chris-italy");
+
+  window.pushChecked = async function(checkedObj) {
+    try {
+      await setDoc(docRef, { checked: checkedObj, updatedAt: Date.now() }, { merge: true });
+      window.setSyncStatus && window.setSyncStatus("☁️ synced");
+    } catch (err) {
+      console.error("Firestore write failed:", err);
+      window.setSyncStatus && window.setSyncStatus("⚠️ offline — saved on this device");
+    }
+  };
+
+  getDoc(docRef).then(snap => {
+    if (!snap.exists()) {
+      const initial = window.getCurrentChecked ? window.getCurrentChecked() : {};
+      setDoc(docRef, { checked: initial, updatedAt: Date.now() });
+    }
+  }).catch(err => console.error("Firestore initial read failed:", err));
+
+  onSnapshot(docRef, snap => {
+    if (snap.exists()) {
+      const data = snap.data();
+      window.receiveRemoteChecked && window.receiveRemoteChecked(data.checked || {});
+      window.setSyncStatus && window.setSyncStatus("☁️ synced");
+    }
+  }, err => {
+    console.error("Firestore listen failed:", err);
+    window.setSyncStatus && window.setSyncStatus("⚠️ offline — using saved copy");
+  });
+</script>
+</body>
+</html>
